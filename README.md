@@ -113,11 +113,13 @@ You can configure the slider using JavaScript for more advanced settings:
 | `height` | string | '450px' | Custom height for responsive mode |
 | `transitionEffect` | string | null | 'fade-in' Enable Fade-in transition effect |
 | `diaporama` | boolean | false | Enable diaporama mode |
+| `ratio` | string | false | Set custom image ratio, format `width:height` e.g. `'2:1'`. Requires `width` in px; height is derived from it. |
 | `infinite` | boolean | false | Enable infinite loop effect |
 | `autoPlay` | boolean | false | Enable automatic slide progression |
 | `hoverPause` | boolean | false | Pause auto-play on hover |
-| `interval` | number | 5 | Time between slides in milliseconds |
+| `interval` | number | 5 | Time between slides in seconds |
 | `transitionSpeed` | number | 0.5 | Animation transition time in seconds |
+| `security` | string | 'default' | `'strict'` removes all `href` and non-image `src` from slide content. Use when importing untrusted/external slides. |
 
 Note: If both HTML data attributes and JavaScript options are provided, the JavaScript configuration takes precedence.
 
@@ -297,7 +299,25 @@ The slider includes built-in security measures:
 - Removes all <script> tags from slides
 - Sanitizes inline event handlers (onclick, onload, etc.)
 - Removes dangerous attributes and elements
-- Prevents XSS attacks
+- Removes `javascript:` URIs from `href` and `src`
+- Helps mitigate XSS attacks
+
+### Strict Security Mode
+By default the slider keeps regular links (`<a href>`) so trusted slide content works
+as expected. If you load slides from an untrusted or external source, enable strict mode:
+
+```javascript
+const slider = new Slider('slider1', {
+    security: 'strict'   // 'default' (keeps links) or 'strict'
+});
+```
+
+In `'strict'` mode the slider additionally removes:
+- all `href` attributes
+- all `src` attributes **except** on `<img>` elements (so slide images still display)
+
+Note: sanitization runs on the existing slide markup at initialization. For fully
+untrusted HTML, sanitize the content before inserting it into the DOM as well.
 
 
 
