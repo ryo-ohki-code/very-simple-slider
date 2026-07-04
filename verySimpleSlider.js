@@ -3,6 +3,10 @@ const sizeRegex = /^\d+(\.\d+)?(%|px|em|rem|vw|vh|pt|cm|mm|in|pc|ex|ch|vmin|vmax
 class Slider {
 	constructor(containerId, options = {}) {
 		this.container = document.getElementById(containerId);
+		if (!this.container) {
+			console.error(`Slider: container '${containerId}' not found`);
+			return;
+		}
 
 		this.slider = this.container.querySelector('.slider');
 		this.slides = this.container.querySelectorAll('.slide');
@@ -10,8 +14,6 @@ class Slider {
 		// Diaporama setting
 		this.IsDiaporama = options.diaporama === true;
 		if (this.IsDiaporama) {
-			this.container = document.getElementById(containerId);
-
 			// Remove all slider-nav elements
 			this.container.querySelectorAll('.slider-nav').forEach(element => {
 				element.remove();
@@ -27,7 +29,7 @@ class Slider {
 		this.indicatorsContainer = this.container.querySelector('.slide-indicators');
 		this.isIndicator = !!this.indicatorsContainer;
 		this.maxIndicators = 12; // Maximum dot indicator, if more will display slide number
-		
+
 		// Mode setting
 		this.mode = options.mode || this.container.dataset.mode || 'responsive';
 
@@ -39,19 +41,46 @@ class Slider {
 		// Customization options
 		this.customWidth = this.validateWidth(options.width || this.container.dataset.width || '100%');
 		this.customHeight = this.validateHeight(options.height || this.container.dataset.height || '450px');
-
 		this.isInfinite = options.infinite === true || this.container.querySelector('.infinite-loop') !== null;
 		this.isAutoPlay = options.autoPlay === true || this.container.querySelector('.auto-play') !== null;
 		this.ishoverPause = options.hoverPause === true || this.container.querySelector('.hover-pause') !== null;
 
-		this.sliderSpeed = Number(options.interval) * 1000 || 5000;
+		// Security mode: 'strict' removes href/src from slide content (use for untrusted/external imports)
+		this.securityMode = options.security === 'strict' ? 'strict' : 'default';
 
-		if (isNaN(this.sliderSpeed) || this.sliderSpeed < 0 || this.sliderSpeed > 100000) {
+		// Maintain ratio
+		this.customRatio = options.ratio || null;
+		if (this.customRatio) {
+			const parts = this.customRatio.split(':');
+			const ratioW = parseFloat(parts[0]);
+			const ratioH = parseFloat(parts[1]);
+
+			if (!isNaN(ratioW) && !isNaN(ratioH) && ratioW > 0) {
+				// Width takes precedence: derive height from width
+				if (this.customWidth && this.customWidth.includes('px')) {
+					const widthValue = parseInt(this.customWidth);
+					if (!isNaN(widthValue)) {
+						const calculatedHeight = (widthValue * ratioH) / ratioW;
+						this.customHeight = calculatedHeight + 'px';
+					}
+				}
+			} else {
+				console.warn("Invalid ratio format, expected e.g. '2:3'");
+			}
+		}
+
+
+
+
+		const intervalSec = options.interval !== undefined ? Number(options.interval) : 5;
+		this.sliderSpeed = intervalSec * 1000;
+
+		if (isNaN(this.sliderSpeed) || this.sliderSpeed < 500 || this.sliderSpeed > 100000) {
 			console.log("Invalid interval, using default interval");
 			this.sliderSpeed = 5000;
 		}
 
-		this.transitionSpeed = Number(options.transitionSpeed) || 0.5;
+		this.transitionSpeed = options.transitionSpeed !== undefined ? Number(options.transitionSpeed) : 0.5;
 
 		if (isNaN(this.transitionSpeed) || this.transitionSpeed < 0 || this.transitionSpeed > 100) {
 			console.log("Invalid transition interval, using default transition interval");
@@ -90,6 +119,7 @@ class Slider {
 		// Touchscreen swipe
 		this.touchStartX = 0;
 		this.touchEndX = 0;
+		this.isHovered = false;
 		// this.touchStartTime = 0;
 
 		this.init();
@@ -154,6 +184,31 @@ class Slider {
 
 			// Remove any potentially dangerous elements
 			this.removeDangerousElements(slide);
+
+			// Neutralize javascript: URIs in href/src (kept attributes)
+			this.sanitizeUrls(slide);
+		});
+	}
+
+	sanitizeUrls(element) {
+		const all = [element, ...element.querySelectorAll('*')];
+		all.forEach(el => {
+			if (!el.getAttribute) return;
+
+			// 'javascript:' URIs are always neutralized, regardless of mode
+			['href', 'src'].forEach(attr => {
+				const value = el.getAttribute(attr);
+				if (value && /^\s*javascript:/i.test(value)) {
+					el.removeAttribute(attr);
+				}
+			});
+
+			// Strict mode: also strip href entirely, and src on non-image elements.
+			// The src of <img> is preserved since it is the legitimate slide content.
+			if (this.securityMode === 'strict') {
+				if (el.hasAttribute('href')) el.removeAttribute('href');
+				if (el.tagName !== 'IMG' && el.hasAttribute('src')) el.removeAttribute('src');
+			}
 		});
 	}
 
@@ -279,10 +334,10 @@ class Slider {
 				}
 
 			} else {
-				if(this.isInfinite){
-					this.indicatorsContainer.textContent = this.currentIndex-1;
-				}else{
-					this.indicatorsContainer.textContent = this.currentIndex+1;
+				if (this.isInfinite) {
+					this.indicatorsContainer.textContent = this.currentIndex - 1;
+				} else {
+					this.indicatorsContainer.textContent = this.currentIndex + 1;
 				}
 			}
 		}
@@ -296,41 +351,39 @@ class Slider {
 
 		if (this.isAutoPlay || this.IsDiaporama) {
 			if (this.ishoverPause) {
-				this.container.addEventListener('mouseenter', () => this.pauseAutoPlay()); // Pause auto-play when mouse enters container
-				this.container.addEventListener('mouseleave', () => this.startAutoPlay()); // Resume auto-play when mouse leaves container
+				this.container.addEventListener('mouseenter', () => {
+					this.isHovered = true;
+					this.pauseAutoPlay();
+				}); // Pause auto-play when mouse enters container
+				this.container.addEventListener('mouseleave', () => {
+					this.isHovered = false;
+					this.startAutoPlay();
+				}); // Resume auto-play when mouse leaves container
 			}
 		}
 
 		if (!this.IsDiaporama) {
 			// Keyboard Arrow control
+			this.container.tabIndex = 0; // Make container focusable
 			this.container.addEventListener('click', () => {
 				this.container.style.outline = 'none'; // Remove red border on first focus
-				this.container.tabIndex = 0; // Make container focusable (0 means it can receive focus via tab key)
 				this.container.focus(); // Give focus to the container so keyboard events are captured
 			});
 
-			document.addEventListener('keydown', (e) => {
-				if (e.target === this.container || this.container.contains(e.target)) {
-					if (e.key === 'ArrowLeft') this.prevSlide(); // Arrow left advance to prev slide
-					if (e.key === 'ArrowRight') this.nextSlide(); // Arrow right advance to next slide
-				}
+			// Listeners scoped to the container (no leak across instances)
+			this.container.addEventListener('keydown', (e) => {
+				if (e.key === 'ArrowLeft') this.prevSlide(); // Arrow left advance to prev slide
+				if (e.key === 'ArrowRight') this.nextSlide(); // Arrow right advance to next slide
 			});
 
 			// Touchscreen swipe control
-			document.addEventListener('touchstart', (e) => {
-				// Only handle swipes on the slider container
-				if (e.target === this.container || this.container.contains(e.target)) {
-					this.touchStartX = e.changedTouches[0].screenX;
-					// this.touchStartTime = Date.now();
-				}
+			this.container.addEventListener('touchstart', (e) => {
+				this.touchStartX = e.changedTouches[0].screenX;
 			});
 
-			document.addEventListener('touchend', (e) => {
-				// Only handle swipes on the slider container
-				if (e.target === this.container || this.container.contains(e.target)) {
-					this.touchEndX = e.changedTouches[0].screenX;
-					this.handleSwipe();
-				}
+			this.container.addEventListener('touchend', (e) => {
+				this.touchEndX = e.changedTouches[0].screenX;
+				this.handleSwipe();
 			});
 		}
 	}
@@ -363,6 +416,8 @@ class Slider {
 				if (!this.isInfinite) { // Rewind setting
 					if (this.currentIndex === index) {
 						shouldShow = true;
+						// textElement.classList.add('show');
+						// textElement.style.transform = `translate(${(this.currentIndex * 100) - 50}%, -50%)`;
 					}
 				} else {  // Infinite loop setting
 					if (this.currentIndex - 1 === this.totalSlides && index === 0 || // First slide clone
@@ -370,6 +425,8 @@ class Slider {
 						this.currentIndex - 1 === index
 					) {
 						shouldShow = true;
+						// textElement.classList.add('show');
+						// textElement.style.transform = `translate(${(this.currentIndex * 100) - 50}%, -50%)`;
 					}
 				}
 
@@ -379,9 +436,13 @@ class Slider {
 						textElement.classList.add('show');
 
 						if (this.currentIndex - 1 === this.totalSlides && index === 0) { // First slide clone
+							// console.log('first clone', index, this.currentIndex)
+							// textElement.style.transform = `translate(-150%, -50%)`;
 							textElement.style.transform = `translate(${((index + 2) * 100) + 50}%, -50%)`;
 
 						} else if (this.currentIndex === 0 && index === this.totalSlides - 1) {  // Last slide clone
+							// console.log('last clone')
+							// textElement.style.transform = `translate(-350%, -50%)`;
 							textElement.style.transform = `translate(-${((index + 1) * 100) + 50}%, -50%)`;
 
 						} else {
@@ -419,13 +480,13 @@ class Slider {
 						indicator.classList.remove('active');
 					}
 				});
-			}else{
-				if(this.isInfinite){
+			} else {
+				if (this.isInfinite) {
 					let activeIndex = (this.currentIndex - 1) % this.slides.length
 					if (activeIndex === -1) activeIndex = this.slides.length - 1; // Specific position for first slide duplicate
-					this.indicatorsContainer.textContent = activeIndex+1;
-				}else{
-					this.indicatorsContainer.textContent = this.currentIndex+1;
+					this.indicatorsContainer.textContent = activeIndex + 1;
+				} else {
+					this.indicatorsContainer.textContent = this.currentIndex + 1;
 				}
 			}
 
@@ -510,7 +571,7 @@ class Slider {
 					this.slider.style.transition = this.transitionStyle;
 					this.currentIndex = this.totalSlides - 1;
 					this.handleTransition();
-				}, 50);
+				}, 10);
 			} else {
 				this.handleTransition();
 			}
@@ -528,6 +589,8 @@ class Slider {
 	}
 
 	startAutoPlay() {
+		if (!this.isAutoPlay && !this.IsDiaporama) return; // Only when auto-play is enabled
+		if (this.ishoverPause && this.isHovered) return; // Don't resume while hovered
 		clearInterval(this.slideInterval);
 		this.slideInterval = setInterval(() => this.nextSlide(), this.sliderSpeed);
 	}
