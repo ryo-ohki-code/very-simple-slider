@@ -10,8 +10,10 @@
   font-size: 3rem;
   font-weight: bold;
   text-align: center;
+  /* border-radius: 15px; */
   text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.7);
   z-index: 50;
+  /* white-space: nowrap; */
   background: rgba(0, 0, 0, 0.3);
   opacity: 0;
   transition: opacity 0.5s ease-in-out;
@@ -47,6 +49,7 @@
 
 .slide {
   min-width: 100%;
+  /* position: relative; */
   display: flex;
   justify-content: center;
   align-items: center;
