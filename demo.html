@@ -9,7 +9,9 @@
 
 	<style>
 		body {
+			margin: 0;
 			text-align: center;
+			font-family: system-ui, sans-serif;
 		}
 	</style>
 </head>
@@ -45,8 +47,8 @@
 	<p>Javascript settings</p>
 	<p>With navigation and indicator</p>
 	<p>Overlay on all slide</p>
-	<p>Speed 3s</p>
-	<p>TransitionSpeed 1s</p>
+	<p>Interval 3s</p>
+	<p>TransitionSpeed 0.5s</p>
 	<p>Infinite true</p>
 	<p>AutoPlay true</p>
 	<p>With text overlay on each slide</p>
@@ -118,9 +120,9 @@
 	<p>Mixed HTML & Javascript settings</p>
 	<p>With navigation, without indicator</p>
 	<p>Overlay on slide 1 and 3</p>
-	<p>TransitionSpeed 2s (Javascript)</p>
+	<p>Effect fade, TransitionSpeed 0.7s (Javascript)</p>
 	<p>Speed 5s (Javascript)</p>
-	<p>Infinite false (Javascript)</p>
+	<p>Infinite false (rewind)</p>
 	<p>AutoPlay true (HTML)</p>
 	<p>Without text overlay</p>
 
@@ -146,16 +148,55 @@
 		</div>
 	</div>
 
-	<h2>Slider 4 - Diporama mode</h2>
-	<p>Mode Responsive + Diaporama (Auto-play enabled, navigatiopn disabled)</p>
+	<h2>Slider 4 - Diaporama mode</h2>
+	<p>Mode Responsive + Diaporama (Auto-play enabled, navigation disabled)</p>
 	<p>Javascript settings</p>
 	<p>Overlay on slide 1 </p>
-	<p>transitionEffect fade-in</p>
+	<p>Interval 4s</p>
 	<p>TransitionSpeed 1s</p>
-	<p>Speed 4s</p>
-	<p>Infinite true</p>
+		<p>Infinite true</p>
 	<p>Without text overlay</p>
 
+	<br>
+	<hr>
+	<br>
+
+	<div id="slider5" class="slider-container" data-effect="card">
+		<div class="slider">
+			<div class="slide">
+				<img src="https://cdn.pixabay.com/photo/2025/10/19/14/40/africa-9904004_960_720.jpg" alt="image1">
+				<p class="slide-caption">Africa</p>
+			</div>
+			<div class="slide">
+				<img src="https://cdn.pixabay.com/photo/2025/10/23/17/29/autumn-9912491_960_720.jpg" alt="image2">
+				<p class="slide-caption">Autumn</p>
+			</div>
+			<div class="slide">
+				<img src="https://cdn.pixabay.com/photo/2025/11/03/16/30/planet-9934703_960_720.jpg" alt="image3">
+				<p class="slide-caption">Planet</p>
+			</div>
+			<div class="slide">
+				<img src="https://cdn.pixabay.com/photo/2025/10/19/14/40/africa-9904004_960_720.jpg" alt="image4">
+				<p class="slide-caption">Africa again</p>
+			</div>
+			<div class="slide">
+				<img src="https://cdn.pixabay.com/photo/2025/10/23/17/29/autumn-9912491_960_720.jpg" alt="image5">
+				<p class="slide-caption">Autumn again</p>
+			</div>
+		</div>
+
+		<div class="slider-nav prev">&#10094;</div>
+		<div class="slider-nav next">&#10095;</div>
+		<div class="slide-indicators"></div>
+	</div>
+
+	<h2>Slider 5 - Card effect</h2>
+	<p>effect 'card' (HTML data-effect + Javascript)</p>
+	<p>Centre card flat, neighbours turned in 3D, captions</p>
+	<p>Click a side card to bring it to the centre</p>
+	<p>Infinite true</p>
+	<p>AutoPlay true, hoverPause true</p>
+	<p>Picture height clamp(220px, 32vw, 350px)</p>
 
 
 	<script src="verySimpleSlider.js"></script>
@@ -166,7 +207,7 @@
 			infinite: true,
 			autoPlay: true,
 			hoverPause: true,
-			// transitionEffect: 'fade-in',
+			// effect: 'fade',
 			interval: 3,
 			transitionSpeed: 0.5
 		});
@@ -179,7 +220,7 @@
 			width: '50%',
 			height: '600px',
 			interval: 5,
-			transitionEffect: 'fade-in',
+			effect: 'fade',
 			transitionSpeed: 0.7
 		});
 
@@ -193,6 +234,15 @@
 			hoverPause: true,
 			interval: 4,
 			transitionSpeed: 1
+		});
+
+		// Card effect (coverflow)
+		new Slider('slider5', {
+			effect: 'card',
+			infinite: true,
+			autoPlay: true,
+			hoverPause: true,
+			height: 'clamp(220px, 32vw, 350px)'
 		});
 
 	</script>
